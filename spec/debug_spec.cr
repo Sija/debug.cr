@@ -183,6 +183,26 @@ describe Debug do
     end
   end
 
+  context "with :runtime location detection" do
+    it "isn't affected by local variables named `caller`" do
+      previous_value = Debug.settings.location_detection
+      begin
+        Debug.settings.location_detection = :runtime
+
+        ::Log.capture(builder: ::Debug.log_builder) do |logs|
+          caller = "foo"
+          debug!(caller).should eq("foo")
+
+          if Debug::ACTIVE && Debug.enabled?
+            logs.check :debug, /caller = "foo"/
+          end
+        end
+      ensure
+        Debug.settings.location_detection = previous_value
+      end
+    end
+  end
+
   context "with :max_path_length setting" do
     {% for value in [0, -3] %}
       it "truncates the whole path when set to {{ value }}" do

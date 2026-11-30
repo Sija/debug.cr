@@ -109,7 +109,7 @@ module Debug
                   %str << " -- "
 
                 when .runtime?
-                  %caller_list = caller
+                  %caller_list = ::caller
 
                   if %caller_index = %caller_list.index(&.matches?(::Debug::CALLER_PATTERN))
                     %caller_list.shift(%caller_index + 1)
