@@ -23,6 +23,8 @@ module Debug
   # Same as `Log#trace`, `Log#debug`, etc., but with a given *severity*,
   # which can be passed as a runtime value as well.
   def self.emit(severity : Log::Severity, & : Log::Emitter -> Log::Entry) : Nil
+    return if severity.none?
+
     logger = self.logger
     return unless logger.level <= severity
     return unless backend = logger.backend

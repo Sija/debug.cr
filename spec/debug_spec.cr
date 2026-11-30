@@ -93,6 +93,13 @@ describe Debug do
     end
   end
 
+  it "skips entries with :none severity" do
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
+      debug!("foo", severity: :none).should eq("foo")
+      logs.empty
+    end
+  end
+
   it "respects the logger level" do
     next unless Debug.enabled?
 
