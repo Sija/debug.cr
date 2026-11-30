@@ -5,13 +5,16 @@ struct Pointer(T)
     io << "0x#{address.to_s(16)}"
       .colorize(colors[:value])
 
-    unless null?
-      io << " <value: "
-        .colorize(colors[:decorator])
-      io << value
-        .colorize(colors[:meta])
-      io << ">"
-        .colorize(colors[:decorator])
-    end
+    # ameba:disable Lint/VoidOutsideLib
+    {% unless T == Void %}
+      unless null?
+        io << " <value: "
+          .colorize(colors[:decorator])
+        io << value
+          .colorize(colors[:meta])
+        io << ">"
+          .colorize(colors[:decorator])
+      end
+    {% end %}
   end
 end
