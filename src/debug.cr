@@ -5,9 +5,8 @@ module Debug
   # :nodoc:
   CALLER_PATTERN = /caller:Array\(String\)/i
 
-  {% begin %}
-    ACTIVE = {{ env("DEBUG") == "1" }}
-  {% end %}
+  # Whether `debug!` support was compiled in (`DEBUG=1` at compile time).
+  ACTIVE = {{ env("DEBUG") == "1" }}
 
   # Explicitly enables or disables `debug!` output at runtime;
   # set to `nil` to fall back to checking the `DEBUG` ENV variable.
