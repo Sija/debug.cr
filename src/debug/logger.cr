@@ -35,7 +35,7 @@ module Debug
   # ```
   class_getter log_builder : Log::Builder do
     Log::Builder.new.tap do |builder|
-      backend = Log::IOBackend.new(STDOUT, formatter: DEFAULT_FORMATTER)
+      backend = Log::IOBackend.new(STDOUT, formatter: DEFAULT_FORMATTER, dispatcher: :sync)
       builder.bind("debug.*", :trace, backend)
     end
   end
