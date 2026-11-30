@@ -81,8 +81,10 @@ module Debug
                     %caller_list.shift?
                   end
 
-                  {% if backtrace_offset > 0 %}
-                    %caller_list.shift({{ backtrace_offset }})
+                  {% unless backtrace_offset.is_a?(NumberLiteral) && backtrace_offset <= 0 %}
+                    if (%backtrace_offset = {{ backtrace_offset }}) > 0
+                      %caller_list.shift(%backtrace_offset)
+                    end
                   {% end %}
 
                   if %caller = %caller_list.first?

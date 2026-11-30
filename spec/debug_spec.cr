@@ -89,6 +89,26 @@ describe Debug do
     debug!(severity: :info).should be_nil
   end
 
+  context "with :backtrace_offset argument" do
+    it "accepts non-literal values" do
+      previous_value = Debug.settings.location_detection
+      begin
+        Debug.settings.location_detection = :runtime
+
+        ::Log.capture do |logs|
+          offset = 0
+          debug!("foo", backtrace_offset: offset).should eq("foo")
+
+          if Debug::ACTIVE && Debug.enabled?
+            logs.check :debug, /foo/
+          end
+        end
+      ensure
+        Debug.settings.location_detection = previous_value
+      end
+    end
+  end
+
   context "with :max_path_length setting" do
     {% for value in [0, -3] %}
       it "truncates the whole path when set to {{ value }}" do
