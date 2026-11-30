@@ -190,6 +190,20 @@ describe Debug do
     end
   end
 
+  it "indents all lines of multi-line values equally" do
+    next unless Debug.enabled?
+
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
+      debug!(Array.new(10) { |i| "a long string number #{i}" })
+
+      entry = logs.check(:debug, /a long string/).entry?.should_not be_nil
+      value_lines = entry.message.lines[1..]
+      value_lines.size.should be > 1
+      value_lines.first.should start_with "  [\""
+      value_lines[1..].each(&.should(start_with "   \""))
+    end
+  end
+
   context "with literals" do
     it "works with Nil" do
       assert_debug nil

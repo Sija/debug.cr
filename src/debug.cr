@@ -115,8 +115,13 @@ module Debug
                 %str << " = "
                   .colorize(%colors[:decorator])
 
-                %val.to_debug.tap do |%pretty_val|
-                  %str << '\n' if %pretty_val['\n']?
+                %pretty_val = %val.to_debug
+                if %pretty_val['\n']?
+                  %str << '\n'
+                  %pretty_val.each_line(chomp: false) do |%pretty_line|
+                    %str << "  " << %pretty_line
+                  end
+                else
                   %str << %pretty_val
                 end
                 %str << " (" << typeof(%val).to_s.colorize(%colors[:type]) << ')'

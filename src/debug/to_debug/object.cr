@@ -4,7 +4,7 @@ class Object
 
     # ameba:disable Style/RedundantSelf
     io << self
-      .pretty_inspect(indent: 2)
+      .pretty_inspect
       .colorize(colors[:value])
   end
 
