@@ -69,20 +69,13 @@ module Debug
 
       {% if ::Debug::ACTIVE %}
         if ::Debug.enabled?
-          %arg_expressions = {
-            {% for arg in args %}
-              {{ arg.stringify }},
-            {% end %}
-          }
-
           %settings = ::Debug.settings
           %colors = %settings.colors
           %progname = ({{ progname }}).try(&.to_s)
 
           {% for arg, i in args %}
             ::Debug.emit({{ severity }}) do |%emitter|
-              %exp, %val =
-                %arg_expressions[{{ i }}], %arg_values[{{ i }}]
+              %exp, %val = {{ arg.stringify }}, %arg_values[{{ i }}]
 
               %ret = String.build do |%str|
                 case %settings.location_detection
