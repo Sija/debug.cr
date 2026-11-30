@@ -74,11 +74,8 @@ module Debug
                 when .runtime?
                   %caller_list = caller
 
-                  if %caller_list.any?(::Debug::CALLER_PATTERN)
-                    while !%caller_list.empty? && %caller_list.first? !~ ::Debug::CALLER_PATTERN
-                      %caller_list.shift?
-                    end
-                    %caller_list.shift?
+                  if %caller_index = %caller_list.index(&.matches?(::Debug::CALLER_PATTERN))
+                    %caller_list.shift(%caller_index + 1)
                   end
 
                   {% unless backtrace_offset.is_a?(NumberLiteral) && backtrace_offset <= 0 %}
