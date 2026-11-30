@@ -10,7 +10,7 @@ end
 macro assert_debug(exp, *, file = __FILE__, line = __LINE__)
   %ret = nil
 
-  ::Log.capture do |%logs|
+  ::Log.capture(builder: ::Debug.log_builder) do |%logs|
     %ret, %value =
       debug!(__value__ = {{ exp }}),
       __value__

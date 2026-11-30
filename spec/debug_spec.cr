@@ -61,7 +61,7 @@ describe Debug do
   it "passes :severity as Log::Entry#severity" do
     next unless Debug.enabled?
 
-    ::Log.capture do |logs|
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
       debug!("foo")
       debug!("bar", severity: :trace)
       debug!("baz", severity: :info)
@@ -72,10 +72,17 @@ describe Debug do
     end
   end
 
+  it "does not emit entries through the global Log.builder" do
+    ::Log.capture do |logs|
+      debug!("foo", severity: :info)
+      logs.empty
+    end
+  end
+
   it "passes :progname into Log::Entry#data" do
     next unless Debug.enabled?
 
-    ::Log.capture do |logs|
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
       debug!("foo", progname: "bar.cr")
 
       logs.check :debug, /foo/
@@ -95,7 +102,7 @@ describe Debug do
       begin
         Debug.settings.location_detection = :runtime
 
-        ::Log.capture do |logs|
+        ::Log.capture(builder: ::Debug.log_builder) do |logs|
           offset = 0
           debug!("foo", backtrace_offset: offset).should eq("foo")
 
@@ -118,7 +125,7 @@ describe Debug do
         begin
           Debug.settings.max_path_length = {{ value }}
 
-          ::Log.capture do |logs|
+          ::Log.capture(builder: ::Debug.log_builder) do |logs|
             debug!("foo")
 
             entry = logs.check(:debug, /foo/).entry?.should_not be_nil
@@ -138,7 +145,7 @@ describe Debug do
       begin
         Debug.settings.max_path_length = 8
 
-        ::Log.capture do |logs|
+        ::Log.capture(builder: ::Debug.log_builder) do |logs|
           debug!("foo")
 
           entry = logs.check(:debug, /foo/).entry?.should_not be_nil

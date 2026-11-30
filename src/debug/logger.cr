@@ -20,11 +20,28 @@ module Debug
     end
   end
 
-  class_property logger : Log do
-    backend = Log::IOBackend.new(STDOUT, formatter: DEFAULT_FORMATTER)
+  # Builder used for the `Debug.logger`, kept separate from the global
+  # `Log.builder`, so that `debug!` output is neither duplicated by bindings
+  # set up by the application (like the default one, set via
+  # `Log.setup_from_env`), nor lost after `Log.setup` is called.
+  #
+  # Use it to capture `debug!` output in specs:
+  #
+  # ```
+  # Log.capture(builder: Debug.log_builder) do |logs|
+  #   debug!(:foo)
+  #   logs.check(:debug, /foo/)
+  # end
+  # ```
+  class_getter log_builder : Log::Builder do
+    Log::Builder.new.tap do |builder|
+      backend = Log::IOBackend.new(STDOUT, formatter: DEFAULT_FORMATTER)
+      builder.bind("debug.*", :trace, backend)
+    end
+  end
 
-    Log.builder.bind("debug.*", :trace, backend)
-    Log.for("debug")
+  class_property logger : Log do
+    log_builder.for("debug")
   end
 end
 

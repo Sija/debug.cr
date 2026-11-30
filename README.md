@@ -100,6 +100,19 @@ Debug::Logger.configure do |settings|
 end
 ```
 
+`debug!(…)` uses its own `Log::Builder` (`Debug.log_builder`), independent
+from the global `Log.builder`, so its output isn't affected by `Log.setup`.
+In order to capture it in specs, pass it to `Log.capture`:
+
+```crystal
+require "log/spec"
+
+Log.capture(builder: Debug.log_builder) do |logs|
+  debug!(:foo)
+  logs.check(:debug, /foo/)
+end
+```
+
 ## Customization
 
 If you want `debug!(…)` to work for your custom class, you can simply overload
