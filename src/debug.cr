@@ -46,6 +46,18 @@ module Debug
     end
   end
 
+  # :nodoc:
+  #
+  # Writes *type* name into *io*, wrapped in parentheses — unless it's
+  # a union type, which are already wrapped (i.e. `(String | Nil)`).
+  def self.write_type(io : IO, type : String, color : Colorize::Color) : Nil
+    if type.starts_with?('(') && type.ends_with?(')')
+      io << ' ' << type.colorize(color)
+    else
+      io << " (" << type.colorize(color) << ')'
+    end
+  end
+
   macro log(*args,
             severity = :debug,
             progname = nil,
@@ -122,7 +134,7 @@ module Debug
                   .colorize(%colors[:decorator])
 
                 ::Debug.write_indented(%str, %val.to_debug)
-                %str << " (" << typeof(%val).to_s.colorize(%colors[:type]) << ')'
+                ::Debug.write_type(%str, typeof(%val).to_s, %colors[:type])
               end
 
               if %progname_value = %progname.presence

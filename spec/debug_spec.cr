@@ -255,6 +255,18 @@ describe Debug do
     end
   end
 
+  it "doesn't double the parentheses around union types" do
+    next unless Debug.enabled?
+
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
+      value = "foo".as(String?)
+      debug!(value)
+
+      entry = logs.check(:debug, /value/).entry?.should_not be_nil
+      entry.message.should end_with %("foo" (String | Nil))
+    end
+  end
+
   context "with literals" do
     it "works with Nil" do
       assert_debug nil
