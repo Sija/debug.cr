@@ -85,6 +85,10 @@ describe Debug do
     end
   end
 
+  it "accepts keyword arguments without positional ones" do
+    debug!(severity: :info).should be_nil
+  end
+
   context "with literals" do
     it "works with Nil" do
       assert_debug nil

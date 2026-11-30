@@ -1,11 +1,7 @@
 module Debug
   module KernelExtension
     macro debug!(*args, **kwargs)
-      {% unless kwargs.empty? %}
-        ::Debug.log({{ args.splat }}, {{ kwargs.double_splat }})
-      {% else %}
-        ::Debug.log({{ args.splat }})
-      {% end %}
+      ::Debug.log({{ args.splat(", ") }}{{ kwargs.double_splat }})
     end
   end
 end
