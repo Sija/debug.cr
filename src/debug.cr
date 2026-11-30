@@ -54,15 +54,15 @@ module Debug
                 case %settings.location_detection
                 when .compile?
                   %relative_path = Path[{{ file }}].relative_to(Dir.current).to_s
-                  if %relative_path
-                    if %max_path_length = %settings.max_path_length
-                      if %relative_path.size > %max_path_length
-                        %relative_path = "…" + %relative_path[-%max_path_length..]
-                      end
+                  if %max_path_length = %settings.max_path_length
+                    %max_path_length = Math.max(%max_path_length, 0)
+                    if %relative_path.size > %max_path_length
+                      %relative_path = "…" +
+                        %relative_path[(%relative_path.size - %max_path_length)..]
                     end
-                    %str << "#{%relative_path}:{{ line }}"
-                      .colorize(%colors[:path])
                   end
+                  %str << "#{%relative_path}:{{ line }}"
+                    .colorize(%colors[:path])
 
                   %def_name = {{ @def && @def.name.stringify }}
                   if %def_name

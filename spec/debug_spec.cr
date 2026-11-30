@@ -89,6 +89,47 @@ describe Debug do
     debug!(severity: :info).should be_nil
   end
 
+  context "with :max_path_length setting" do
+    {% for value in [0, -3] %}
+      it "truncates the whole path when set to {{ value }}" do
+        next unless Debug::ACTIVE && Debug.enabled?
+
+        previous_value = Debug.settings.max_path_length
+        begin
+          Debug.settings.max_path_length = {{ value }}
+
+          ::Log.capture do |logs|
+            debug!("foo")
+
+            entry = logs.check(:debug, /foo/).entry?.should_not be_nil
+            entry.message.should contain "…:"
+            entry.message.should_not contain "spec"
+          end
+        ensure
+          Debug.settings.max_path_length = previous_value
+        end
+      end
+    {% end %}
+
+    it "keeps the last N characters of the path" do
+      next unless Debug::ACTIVE && Debug.enabled?
+
+      previous_value = Debug.settings.max_path_length
+      begin
+        Debug.settings.max_path_length = 8
+
+        ::Log.capture do |logs|
+          debug!("foo")
+
+          entry = logs.check(:debug, /foo/).entry?.should_not be_nil
+          entry.message.should contain "…_spec.cr:"
+        end
+      ensure
+        Debug.settings.max_path_length = previous_value
+      end
+    end
+  end
+
   context "with literals" do
     it "works with Nil" do
       assert_debug nil
