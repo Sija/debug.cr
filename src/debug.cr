@@ -39,6 +39,12 @@ module Debug
             file = __FILE__,
             line = __LINE__)
 
+    {% for arg in args %}
+      {% if arg.is_a?(Splat) %}
+        {% arg.raise "Splat arguments are not supported, pass the value as a whole: `debug!(#{arg.exp})`" %}
+      {% end %}
+    {% end %}
+
     {% unless args.empty? %}
       %arg_values = {
         {% for arg in args %}
