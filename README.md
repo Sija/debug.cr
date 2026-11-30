@@ -7,7 +7,7 @@
 Debuggers are great. But sometimes you just don't have the time and nerve to set
 up everything correctly and just want a quick way to inspect some values at runtime.
 
-This projects provides `debug!(…)` macro that can be used in all circumstances
+This project provides `debug!(…)` macro that can be used in all circumstances
 where you would typically write `puts …` or `pp …`, but with a few extras.
 
 ## Features
@@ -19,6 +19,8 @@ where you would typically write `puts …` or `pp …`, but with a few extras.
  * Can be used inside expressions
 
 ## Installation
+
+Requires Crystal `0.36.0` or newer.
 
 1. Add the dependency to your `shard.yml`:
 
@@ -68,12 +70,44 @@ The code above produces this output:
 
 ![debug!(…) macro output](https://i.imgur.com/tn0WnEL.png)
 
+Passing multiple arguments logs each of them separately, and returns
+them as a `Tuple`:
+
+```crystal
+a, b = debug!(1 + 2, "foo" * 2) # => {3, "foofoo"}
+```
+
+### Options
+
+`debug!(…)` accepts a few optional named arguments:
+
+```crystal
+# Log with given severity (`:debug` by default), any `Log::Severity` value works
+debug!(response, severity: :warn)
+
+# Override `Debug::Logger.settings.progname` for this call
+debug!(response, progname: "http")
+
+# Skip N additional backtrace frames (with `location_detection = :runtime`),
+# useful when calling `debug!(…)` from within a helper method
+debug!(response, backtrace_offset: 1)
+```
+
 ## Configuration
 
 You can change the global defaults by calling `Debug.configure` with a block:
 
 ```crystal
 Debug.configure do |settings|
+  # How the location of the `debug!(…)` call is determined:
+  # - `:compile` (default) - file path, line number and method name,
+  #   known at compile time
+  # - `:runtime` - first relevant backtrace frame, obtained via `caller`
+  # - `:none` - location is not shown
+  settings.location_detection = :runtime
+
+  # Paths longer than that are truncated from the beginning (`…/foo.cr`),
+  # set to `nil` to disable truncation (defaults to `30`)
   settings.max_path_length = 100
 
   settings.colors[:expression] = :magenta
@@ -97,17 +131,33 @@ Debug::Logger.configure do |settings|
 
   settings.severity_colors[:debug] = :cyan
   settings.severity_colors[:info] = :white
+
+  # Entries with lower severity are skipped (defaults to `:trace`)
+  settings.level = :info
+end
+```
+
+`debug!(…)` uses its own `Log::Builder` (`Debug.log_builder`), independent
+from the global `Log.builder`, so its output isn't affected by `Log.setup`.
+In order to capture it in specs, pass it to `Log.capture`:
+
+```crystal
+require "log/spec"
+
+Log.capture(builder: Debug.log_builder) do |logs|
+  debug!(:foo)
+  logs.check(:debug, /foo/)
 end
 ```
 
 ## Customization
 
-If you want `debug!(…)` to work for your custom class, you can simply overload
+If you want `debug!(…)` to work for your custom class, you can simply override
 `#to_debug(io)` method within your class.
 
 ```crystal
 class Foo
-  def to_debug(io)
+  def to_debug(io) : Nil
     io << "Foo(@bar = " << @bar.to_s.colorize(:green) << ")"
   end
 end
@@ -117,8 +167,18 @@ end
 
 Run specs with:
 
-```
+```sh
 crystal spec
+DEBUG=1 crystal spec
+```
+
+The latter also verifies the generated output, since `debug!(…)` calls are
+compiled in only when `DEBUG=1` is set at compile time.
+
+Run the linter with:
+
+```sh
+ameba
 ```
 
 ## Contributing

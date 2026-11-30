@@ -7,10 +7,16 @@ Debug.configure do |settings|
   settings.max_path_length = nil
 end
 
+# Strips ANSI escape sequences added by `Colorize`, which is enabled
+# by default when running specs in a terminal.
+def uncolorize(string : String) : String
+  string.gsub(/\e\[[\d;]*m/, "")
+end
+
 macro assert_debug(exp, *, file = __FILE__, line = __LINE__)
   %ret = nil
 
-  ::Log.capture do |%logs|
+  ::Log.capture(builder: ::Debug.log_builder) do |%logs|
     %ret, %value =
       debug!(__value__ = {{ exp }}),
       __value__
@@ -27,8 +33,9 @@ macro assert_debug(exp, *, file = __FILE__, line = __LINE__)
 
       %entry = %logs.check("whatever", &.nil?.!).entry?.should_not be_nil # here be dragons
       %entry.severity.should eq ::Log::Severity::Debug
-      %entry.message.should contain "#{%relative_path}:{{ line }}"
-      %entry.message.should contain {{ exp.stringify }}
+      %message = uncolorize(%entry.message)
+      %message.should contain "#{%relative_path}:{{ line }}"
+      %message.should contain {{ exp.stringify }}
     else
       %logs.empty
     end

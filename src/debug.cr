@@ -5,18 +5,56 @@ module Debug
   # :nodoc:
   CALLER_PATTERN = /caller:Array\(String\)/i
 
-  {% begin %}
-    ACTIVE = {{ env("DEBUG") == "1" }}
-  {% end %}
+  # Whether `debug!` support was compiled in (`DEBUG=1` at compile time).
+  ACTIVE = {{ env("DEBUG") == "1" }}
 
-  class_property? enabled : Bool?
+  # Explicitly enables or disables `debug!` output at runtime;
+  # set to `nil` to fall back to checking the `DEBUG` ENV variable.
+  class_setter enabled : Bool?
 
   def self.enabled? : Bool
-    case enabled = @@enabled
-    when Nil
-      ENV["DEBUG"]? == "1"
+    enabled = @@enabled
+    enabled.nil? ? ENV["DEBUG"]? == "1" : enabled
+  end
+
+  # :nodoc:
+  #
+  # Same as `Log#trace`, `Log#debug`, etc., but with a given *severity*,
+  # which can be passed as a runtime value as well.
+  def self.emit(severity : Log::Severity, & : Log::Emitter -> Log::Entry) : Nil
+    return if severity.none?
+
+    logger = self.logger
+    return unless logger.level <= severity
+    return unless backend = logger.backend
+
+    backend.dispatch yield Log::Emitter.new(logger.source, severity, nil)
+  end
+
+  # :nodoc:
+  #
+  # Writes *value* into *io* as-is, or — if it spans multiple lines —
+  # starting on a new line, with every line indented.
+  def self.write_indented(io : IO, value : String) : Nil
+    unless value['\n']?
+      io << value
+      return
+    end
+    io << '\n'
+    value.each_line(chomp: false) do |line|
+      io << "  " << line
+    end
+  end
+
+  # :nodoc:
+  #
+  # Writes *type* name into *io*, wrapped in parentheses — unless it's
+  # a union type, which are already wrapped (i.e. `(String | Nil)`).
+  def self.write_type(io : IO, type : String, color : Colorize::Color) : Nil
+    if type.starts_with?('(') && type.ends_with?(')')
+      io << ' ' << type.colorize(color)
     else
-      enabled
+      io << " (" << type.colorize(color) << ')'
     end
   end
 
@@ -27,6 +65,12 @@ module Debug
             file = __FILE__,
             line = __LINE__)
 
+    {% for arg in args %}
+      {% if arg.is_a?(Splat) %}
+        {% arg.raise "Splat arguments are not supported, pass the value as a whole: `debug!(#{arg.exp})`" %}
+      {% end %}
+    {% end %}
+
     {% unless args.empty? %}
       %arg_values = {
         {% for arg in args %}
@@ -36,53 +80,45 @@ module Debug
 
       {% if ::Debug::ACTIVE %}
         if ::Debug.enabled?
-          %arg_expressions = {
-            {% for arg in args %}
-              {{ arg.stringify }},
-            {% end %}
-          }
-
           %settings = ::Debug.settings
           %colors = %settings.colors
+          %progname = ({{ progname }}).try(&.to_s)
 
           {% for arg, i in args %}
-            ::Debug.logger.{{ severity.id }} do |%emitter|
-              %exp, %val =
-                %arg_expressions[{{ i }}], %arg_values[{{ i }}]
+            ::Debug.emit({{ severity }}) do |%emitter|
+              %exp, %val = {{ arg.stringify }}, %arg_values[{{ i }}]
 
-              %ret = String.build do |%str|
+              %ret = ::String.build do |%str|
                 case %settings.location_detection
                 when .compile?
-                  %relative_path = Path[{{ file }}].relative_to(Dir.current).to_s
-                  if %relative_path
-                    if %max_path_length = %settings.max_path_length
-                      if %relative_path.size > %max_path_length
-                        %relative_path = "…" + %relative_path[-%max_path_length..]
-                      end
+                  %relative_path = ::Path[{{ file }}].relative_to(::Dir.current).to_s
+                  if %max_path_length = %settings.max_path_length
+                    %max_path_length = ::Math.max(%max_path_length, 0)
+                    if %relative_path.size > %max_path_length
+                      %relative_path = "…" +
+                        %relative_path[(%relative_path.size - %max_path_length)..]
                     end
-                    %str << "#{%relative_path}:{{ line }}"
-                      .colorize(%colors[:path])
                   end
+                  %str << "#{%relative_path}:{{ line }}"
+                    .colorize(%colors[:path])
 
-                  %def_name = {{ @def && @def.name.stringify }}
-                  if %def_name
-                    %str << " (#{%def_name})"
+                  {% if @def %}
+                    %str << {{ " (#{@def.name})" }}
                       .colorize(%colors[:method])
-                  end
+                  {% end %}
                   %str << " -- "
 
                 when .runtime?
-                  %caller_list = caller
+                  %caller_list = ::caller
 
-                  if %caller_list.any?(::Debug::CALLER_PATTERN)
-                    while !%caller_list.empty? && %caller_list.first? !~ ::Debug::CALLER_PATTERN
-                      %caller_list.shift?
-                    end
-                    %caller_list.shift?
+                  if %caller_index = %caller_list.index(&.matches?(::Debug::CALLER_PATTERN))
+                    %caller_list.shift(%caller_index + 1)
                   end
 
-                  {% if backtrace_offset > 0 %}
-                    %caller_list.shift({{ backtrace_offset }})
+                  {% unless backtrace_offset.is_a?(NumberLiteral) && backtrace_offset <= 0 %}
+                    if (%backtrace_offset = {{ backtrace_offset }}) > 0
+                      %caller_list.shift(%backtrace_offset)
+                    end
                   {% end %}
 
                   if %caller = %caller_list.first?
@@ -92,22 +128,17 @@ module Debug
                   end
                 end
 
-                %str << '\n' if %exp['\n']?
-                %str << %exp
-                  .colorize(%colors[:expression])
+                ::Debug.write_indented(%str, %exp.colorize(%colors[:expression]).to_s)
 
                 %str << " = "
                   .colorize(%colors[:decorator])
 
-                %val.to_debug.tap do |%pretty_val|
-                  %str << '\n' if %pretty_val['\n']?
-                  %str << %pretty_val
-                end
-                %str << " (" << typeof(%val).to_s.colorize(%colors[:type]) << ')'
+                ::Debug.write_indented(%str, %val.to_debug)
+                ::Debug.write_type(%str, typeof(%val).to_s, %colors[:type])
               end
 
-              if %progname = {{ progname }}.presence
-                %emitter.emit(%ret, progname: %progname)
+              if %progname_value = %progname.presence
+                %emitter.emit(%ret, progname: %progname_value)
               else
                 %emitter.emit(%ret)
               end
