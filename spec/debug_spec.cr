@@ -208,7 +208,8 @@ describe Debug do
           debug!(caller).should eq("foo")
 
           if Debug::ACTIVE && Debug.enabled?
-            logs.check :debug, /caller = "foo"/
+            entry = logs.check(:debug, /caller/).entry
+            uncolorize(entry.message).should contain %(caller = "foo")
           end
         end
       ensure
@@ -230,8 +231,9 @@ describe Debug do
             debug!("foo")
 
             entry = logs.check(:debug, /foo/).entry?.should_not be_nil
-            entry.message.should contain "…:"
-            entry.message.should_not contain "spec"
+            message = uncolorize(entry.message)
+            message.should contain "…:"
+            message.should_not contain "spec"
           end
         ensure
           Debug.settings.max_path_length = previous_value
@@ -250,7 +252,7 @@ describe Debug do
           debug!("foo")
 
           entry = logs.check(:debug, /foo/).entry?.should_not be_nil
-          entry.message.should contain "…_spec.cr:"
+          uncolorize(entry.message).should contain "…_spec.cr:"
         end
       ensure
         Debug.settings.max_path_length = previous_value
@@ -265,7 +267,7 @@ describe Debug do
       debug!(Array.new(10) { |i| "a long string number #{i}" })
 
       entry = logs.check(:debug, /a long string/).entry?.should_not be_nil
-      value_lines = entry.message.lines[1..]
+      value_lines = uncolorize(entry.message).lines[1..]
       value_lines.size.should be > 1
       value_lines.first.should start_with "  [\""
       value_lines[1..].each(&.should(start_with "   \""))
@@ -281,7 +283,7 @@ describe Debug do
       end)
 
       entry = logs.check(:debug, /map/).entry?.should_not be_nil
-      entry.message.lines[1..].should eq [
+      uncolorize(entry.message).lines[1..].should eq [
         "  [1, 2].map do |x|",
         "    x * 2",
         "  end = [2, 4] <size: 2> (Array(Int32))",
@@ -297,7 +299,7 @@ describe Debug do
       debug!(value)
 
       entry = logs.check(:debug, /value/).entry?.should_not be_nil
-      entry.message.should end_with %("foo" (String | Nil))
+      uncolorize(entry.message).should end_with %("foo" (String | Nil))
     end
   end
 
