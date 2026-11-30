@@ -125,7 +125,7 @@ describe Debug do
         debug!("foo")
         debug!("bar", severity: :warn)
 
-        logs.check :warn, /bar/
+        logs.next :warn, /bar/
         logs.empty
       end
     ensure
