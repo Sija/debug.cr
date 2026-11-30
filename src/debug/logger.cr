@@ -1,23 +1,28 @@
 module Debug
   private DEFAULT_FORMATTER = Log::Formatter.new do |entry, io|
-    parts = [] of String
+    settings = Logger.settings
+    has_prefix = false
 
-    Logger.settings.tap do |settings|
-      if settings.show_severity? && (severity = entry.severity)
-        parts << severity.label.to_s.rjust(6).colorize(settings.severity_colors[severity]).to_s
-      end
-      if settings.show_datetime? && (timestamp = entry.timestamp)
-        parts << "[#{timestamp.to_s.colorize(settings.colors[:datetime])}]"
-      end
-      progname = entry.data[:progname]?.try(&.as_s?) || settings.progname
-      if settings.show_progname? && progname.presence
-        parts << "[#{progname.colorize(settings.colors[:progname])}]"
-      end
-      unless parts.empty?
-        io.tap { parts.join(io, ' ') } << " -- "
-      end
-      io << entry.message
+    if settings.show_severity?
+      io << entry.severity.label.rjust(6)
+        .colorize(settings.severity_colors[entry.severity])
+      has_prefix = true
     end
+    if settings.show_datetime?
+      io << ' ' if has_prefix
+      io << '[' << entry.timestamp.colorize(settings.colors[:datetime]) << ']'
+      has_prefix = true
+    end
+    if settings.show_progname?
+      progname = entry.data[:progname]?.try(&.as_s?) || settings.progname
+      if progname.presence
+        io << ' ' if has_prefix
+        io << '[' << progname.colorize(settings.colors[:progname]) << ']'
+        has_prefix = true
+      end
+    end
+    io << " -- " if has_prefix
+    io << entry.message
   end
 
   # Builder used for the `Debug.logger`, kept separate from the global
