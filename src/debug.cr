@@ -32,6 +32,21 @@ module Debug
     backend.dispatch yield Log::Emitter.new(logger.source, severity, nil)
   end
 
+  # :nodoc:
+  #
+  # Writes *value* into *io* as-is, or — if it spans multiple lines —
+  # starting on a new line, with every line indented.
+  def self.write_indented(io : IO, value : String) : Nil
+    unless value['\n']?
+      io << value
+      return
+    end
+    io << '\n'
+    value.each_line(chomp: false) do |line|
+      io << "  " << line
+    end
+  end
+
   macro log(*args,
             severity = :debug,
             progname = nil,
@@ -109,22 +124,12 @@ module Debug
                   end
                 end
 
-                %str << '\n' if %exp['\n']?
-                %str << %exp
-                  .colorize(%colors[:expression])
+                ::Debug.write_indented(%str, %exp.colorize(%colors[:expression]).to_s)
 
                 %str << " = "
                   .colorize(%colors[:decorator])
 
-                %pretty_val = %val.to_debug
-                if %pretty_val['\n']?
-                  %str << '\n'
-                  %pretty_val.each_line(chomp: false) do |%pretty_line|
-                    %str << "  " << %pretty_line
-                  end
-                else
-                  %str << %pretty_val
-                end
+                ::Debug.write_indented(%str, %val.to_debug)
                 %str << " (" << typeof(%val).to_s.colorize(%colors[:type]) << ')'
               end
 

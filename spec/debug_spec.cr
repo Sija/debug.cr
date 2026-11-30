@@ -238,6 +238,23 @@ describe Debug do
     end
   end
 
+  it "indents all lines of multi-line expressions equally" do
+    next unless Debug.enabled?
+
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
+      debug!([1, 2].map do |x|
+        x * 2
+      end)
+
+      entry = logs.check(:debug, /map/).entry?.should_not be_nil
+      entry.message.lines[1..].should eq [
+        "  [1, 2].map do |x|",
+        "    x * 2",
+        "  end = [2, 4] <size: 2> (Array(Int32))",
+      ]
+    end
+  end
+
   context "with literals" do
     it "works with Nil" do
       assert_debug nil
