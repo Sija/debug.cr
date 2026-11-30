@@ -79,6 +79,39 @@ describe Debug do
     end
   end
 
+  it "accepts :severity as Log::Severity and as runtime value" do
+    next unless Debug.enabled?
+
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
+      severity = Log::Severity::Warn
+
+      debug!("foo", severity: Log::Severity::Info)
+      debug!("bar", severity: severity)
+
+      logs.check :info, /foo/
+      logs.next :warn, /bar/
+    end
+  end
+
+  it "respects the logger level" do
+    next unless Debug.enabled?
+
+    previous_level = Debug.logger.level
+    begin
+      Debug.logger.level = :info
+
+      ::Log.capture(builder: ::Debug.log_builder) do |logs|
+        debug!("foo")
+        debug!("bar", severity: :warn)
+
+        logs.check :warn, /bar/
+        logs.empty
+      end
+    ensure
+      Debug.logger.level = previous_level
+    end
+  end
+
   it "passes :progname into Log::Entry#data" do
     next unless Debug.enabled?
 

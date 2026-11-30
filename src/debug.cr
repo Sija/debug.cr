@@ -20,6 +20,18 @@ module Debug
     end
   end
 
+  # :nodoc:
+  #
+  # Same as `Log#trace`, `Log#debug`, etc., but with a given *severity*,
+  # which can be passed as a runtime value as well.
+  def self.emit(severity : Log::Severity, & : Log::Emitter -> Log::Entry) : Nil
+    logger = self.logger
+    return unless logger.level <= severity
+    return unless backend = logger.backend
+
+    backend.dispatch yield Log::Emitter.new(logger.source, severity, nil)
+  end
+
   macro log(*args,
             severity = :debug,
             progname = nil,
@@ -46,7 +58,7 @@ module Debug
           %colors = %settings.colors
 
           {% for arg, i in args %}
-            ::Debug.logger.{{ severity.id }} do |%emitter|
+            ::Debug.emit({{ severity }}) do |%emitter|
               %exp, %val =
                 %arg_expressions[{{ i }}], %arg_values[{{ i }}]
 
