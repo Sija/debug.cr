@@ -62,6 +62,7 @@ module Debug
 
           %settings = ::Debug.settings
           %colors = %settings.colors
+          %progname = {{ progname }}
 
           {% for arg, i in args %}
             ::Debug.emit({{ severity }}) do |%emitter|
@@ -127,8 +128,8 @@ module Debug
                 %str << " (" << typeof(%val).to_s.colorize(%colors[:type]) << ')'
               end
 
-              if %progname = {{ progname }}.presence
-                %emitter.emit(%ret, progname: %progname)
+              if %progname_value = %progname.presence
+                %emitter.emit(%ret, progname: %progname_value)
               else
                 %emitter.emit(%ret)
               end

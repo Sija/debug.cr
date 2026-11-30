@@ -119,6 +119,21 @@ describe Debug do
     end
   end
 
+  it "evaluates :progname once per call" do
+    next unless Debug.enabled?
+
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
+      i = 0
+      debug!(1, 2, progname: (i += 1).to_s) # ameba:disable Lint/AssignmentInCallArgument
+
+      if Debug::ACTIVE
+        i.should eq(1)
+        logs.check(:debug, /1/).entry.data[:progname]?.should eq("1")
+        logs.next(:debug, /2/).entry.data[:progname]?.should eq("1")
+      end
+    end
+  end
+
   it "passes :progname into Log::Entry#data" do
     next unless Debug.enabled?
 
