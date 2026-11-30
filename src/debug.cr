@@ -88,12 +88,12 @@ module Debug
             ::Debug.emit({{ severity }}) do |%emitter|
               %exp, %val = {{ arg.stringify }}, %arg_values[{{ i }}]
 
-              %ret = String.build do |%str|
+              %ret = ::String.build do |%str|
                 case %settings.location_detection
                 when .compile?
-                  %relative_path = Path[{{ file }}].relative_to(Dir.current).to_s
+                  %relative_path = ::Path[{{ file }}].relative_to(::Dir.current).to_s
                   if %max_path_length = %settings.max_path_length
-                    %max_path_length = Math.max(%max_path_length, 0)
+                    %max_path_length = ::Math.max(%max_path_length, 0)
                     if %relative_path.size > %max_path_length
                       %relative_path = "…" +
                         %relative_path[(%relative_path.size - %max_path_length)..]

@@ -4,6 +4,20 @@ require "./debug/**"
 class Foo
 end
 
+module ShadowedConstants
+  class String; end
+
+  class Path; end
+
+  class Dir; end
+
+  module Math; end
+
+  def self.debug(value)
+    debug!(value)
+  end
+end
+
 module Bar
 end
 
@@ -285,6 +299,10 @@ describe Debug do
       entry = logs.check(:debug, /value/).entry?.should_not be_nil
       entry.message.should end_with %("foo" (String | Nil))
     end
+  end
+
+  it "isn't affected by constants defined in the caller's namespace" do
+    ShadowedConstants.debug(:foo).should eq(:foo)
   end
 
   context "with literals" do
