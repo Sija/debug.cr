@@ -64,11 +64,10 @@ module Debug
                   %str << "#{%relative_path}:{{ line }}"
                     .colorize(%colors[:path])
 
-                  %def_name = {{ @def && @def.name.stringify }}
-                  if %def_name
-                    %str << " (#{%def_name})"
+                  {% if @def %}
+                    %str << {{ " (#{@def.name})" }}
                       .colorize(%colors[:method])
-                  end
+                  {% end %}
                   %str << " -- "
 
                 when .runtime?
