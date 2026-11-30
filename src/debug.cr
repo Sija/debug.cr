@@ -9,15 +9,13 @@ module Debug
     ACTIVE = {{ env("DEBUG") == "1" }}
   {% end %}
 
-  class_property? enabled : Bool?
+  # Explicitly enables or disables `debug!` output at runtime;
+  # set to `nil` to fall back to checking the `DEBUG` ENV variable.
+  class_setter enabled : Bool?
 
   def self.enabled? : Bool
-    case enabled = @@enabled
-    when Nil
-      ENV["DEBUG"]? == "1"
-    else
-      enabled
-    end
+    enabled = @@enabled
+    enabled.nil? ? ENV["DEBUG"]? == "1" : enabled
   end
 
   # :nodoc:
