@@ -62,7 +62,7 @@ module Debug
 
           %settings = ::Debug.settings
           %colors = %settings.colors
-          %progname = {{ progname }}
+          %progname = ({{ progname }}).try(&.to_s)
 
           {% for arg, i in args %}
             ::Debug.emit({{ severity }}) do |%emitter|

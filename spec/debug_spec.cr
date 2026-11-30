@@ -134,6 +134,18 @@ describe Debug do
     end
   end
 
+  it "accepts non-String :progname values" do
+    next unless Debug.enabled?
+
+    ::Log.capture(builder: ::Debug.log_builder) do |logs|
+      debug!("foo", progname: :bar)
+
+      if Debug::ACTIVE
+        logs.check(:debug, /foo/).entry.data[:progname]?.should eq("bar")
+      end
+    end
+  end
+
   it "passes :progname into Log::Entry#data" do
     next unless Debug.enabled?
 
