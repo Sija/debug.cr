@@ -10,7 +10,7 @@ struct Pointer(T)
       unless null?
         io << " <value: "
           .colorize(colors[:decorator])
-        io << value
+        io << value.inspect
           .colorize(colors[:meta])
         io << ">"
           .colorize(colors[:decorator])

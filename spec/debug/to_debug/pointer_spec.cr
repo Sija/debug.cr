@@ -14,5 +14,10 @@ describe Debug do
       value = 42
       pointerof(value).to_debug.should match /<value: .*42/
     end
+
+    it "inspects the value" do
+      value = "foo"
+      pointerof(value).to_debug.should match /<value: .*"foo"/
+    end
   end
 end
